@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Tutor Live</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0a0a1a;
+      --bg2: #12122a;
+      --bg3: #16162e;
+      --card: #1e1e3a;
+      --border: #2d2d4e;
+      --accent: #6c63ff;
+      --accent2: #ef4444;
+      --accent3: #22c55e;
+      --text: #e2e0ff;
+      --text2: #9999cc;
+      --text3: #5555aa;
+    }
+
+    body {
+      font-family: 'Syne', sans-serif;
+      background: linear-gradient(135deg, #0a0a1a 0%, #12122a 50%, #1a0a2e 100%);
+      min-height: 100vh;
+      display: flex; align-items: center; justify-content: center;
+      color: var(--text); padding: 20px;
+    }
+
+    .wrapper { width: 100%; max-width: 460px; }
+
+    .logo {
+      text-align: center; margin-bottom: 32px;
+    }
+    .logo h1 { font-size: 2rem; font-weight: 800; color: var(--accent); letter-spacing: -1px; }
+    .logo p { color: var(--text3); font-size: 0.85rem; margin-top: 4px; }
+
+    .card {
+      background: var(--bg3);
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      padding: 32px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+    }
+
+    .tabs {
+      display: flex;
+      background: var(--bg2);
+      border-radius: 10px;
+      padding: 4px;
+      margin-bottom: 28px;
+    }
+    .tab {
+      flex: 1; padding: 8px; border: none; border-radius: 8px;
+      background: transparent; color: var(--text3);
+      font-family: 'Syne', sans-serif; font-weight: 600; font-size: 0.88rem;
+      cursor: pointer; transition: all 0.2s;
+    }
+    .tab.active { background: var(--accent); color: #fff; }
+
+    label { display: block; font-size: 0.8rem; color: var(--text2); margin-bottom: 4px; font-weight: 500; }
+    input, select, textarea {
+      width: 100%; padding: 10px 14px;
+      border-radius: 10px; border: 1px solid var(--border);
+      background: var(--bg2); color: var(--text);
+      font-family: 'Syne', sans-serif; font-size: 0.88rem;
+      margin-bottom: 12px; outline: none; transition: border-color 0.2s;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+    textarea { resize: vertical; }
+
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+    /* Role cards */
+    .role-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px; }
+    .role-card {
+      border: 2px solid var(--border);
+      border-radius: 12px; padding: 16px 12px;
+      cursor: pointer; text-align: center; transition: all 0.2s;
+      background: transparent;
+    }
+    .role-card.active { border-color: var(--accent); background: rgba(108,99,255,0.12); }
+    .role-card .icon { font-size: 28px; margin-bottom: 6px; }
+    .role-card .role-title { color: var(--text2); font-weight: 700; font-size: 0.9rem; }
+    .role-card.active .role-title { color: #a09fff; }
+    .role-card .role-desc { color: var(--text3); font-size: 0.75rem; margin-top: 2px; }
+
+    /* Section spécifique */
+    .section-role {
+      background: rgba(108,99,255,0.06);
+      border: 1px solid var(--border);
+      border-radius: 12px; padding: 16px; margin-bottom: 12px;
+      display: none;
+    }
+    .section-role.visible { display: block; }
+    .section-role.tuteur-section { background: rgba(34,197,94,0.05); border-color: #1a3a2a; }
+    .section-title { color: var(--accent); font-size: 0.8rem; font-weight: 700; margin-bottom: 12px; }
+    .tuteur-section .section-title { color: var(--accent3); }
+
+    /* Upload zone */
+    .upload-zone {
+      border: 1px dashed var(--border);
+      border-radius: 10px; padding: 12px 14px;
+      background: var(--bg2); color: var(--text3);
+      font-size: 0.85rem; cursor: pointer; text-align: center;
+      transition: all 0.2s; margin-bottom: 12px;
+    }
+    .upload-zone:hover { border-color: var(--accent); color: var(--text2); }
+    .upload-zone.has-file { border-color: var(--accent3); color: var(--accent3); }
+    .upload-zone input { display: none; }
+
+    /* Photo preview */
+    .photo-preview {
+      width: 52px; height: 52px; border-radius: 50%;
+      object-fit: cover; margin-right: 10px; display: none;
+      border: 2px solid var(--accent);
+    }
+    .photo-row { display: flex; align-items: center; }
+
+    .warning-box {
+      background: rgba(245,158,11,0.08);
+      border: 1px solid rgba(245,158,11,0.2);
+      border-radius: 8px; padding: 10px 12px;
+      color: #f59e0b; font-size: 0.78rem; margin-top: 8px;
+    }
+
+    .btn {
+      width: 100%; padding: 13px;
+      border-radius: 12px; border: none;
+      background: linear-gradient(135deg, var(--accent), #8b80ff);
+      color: #fff; font-weight: 700; font-size: 0.95rem;
+      font-family: 'Syne', sans-serif; cursor: pointer;
+      transition: all 0.2s; margin-top: 4px;
+    }
+    .btn:hover { opacity: 0.9; transform: translateY(-1px); }
+    .btn:disabled { background: #3d3d6e; cursor: not-allowed; transform: none; }
+
+    .error-box {
+      color: #f87171; font-size: 0.85rem; padding: 8px 12px;
+      background: rgba(248,113,113,0.1); border-radius: 8px;
+      margin-bottom: 12px; display: none;
+    }
+    .success-box {
+      color: var(--accent3); font-size: 0.85rem; padding: 8px 12px;
+      background: rgba(34,197,94,0.1); border-radius: 8px;
+      margin-bottom: 12px; display: none;
+    }
+
+    /* Register wrapper — largeur étendue */
+    .wrapper.register { max-width: 520px; }
+  </style>
+</head>
+<body>
+
+<div class="wrapper" id="wrapper">
+  <div class="logo">
+    <h1>Smart Tutor Live</h1>
+    <p>Plateforme collaborative de tutorat en temps réel</p>
+  </div>
+
+  <div class="card" id="main-card">
+
+    <!-- TABS -->
+    <div class="tabs">
+      <button class="tab active" id="tab-login" onclick="switchTab('login')">Se connecter</button>
+      <button class="tab" id="tab-register" onclick="switchTab('register')">Créer un compte</button>
+    </div>
+
+    <!-- ════════ CONNEXION ════════ -->
+    <div id="form-login">
+      <label>Email</label>
+      <input type="email" id="l-email" placeholder="votre@email.com" onkeydown="if(event.key==='Enter')seConnecter()" />
+      <label>Mot de passe</label>
+      <input type="password" id="l-mdp" placeholder="••••••••" onkeydown="if(event.key==='Enter')seConnecter()" />
+      <div class="error-box" id="l-error"></div>
+      <button class="btn" onclick="seConnecter()">Se connecter →</button>
+    </div>
+
+    <!-- ════════ INSCRIPTION ════════ -->
+    <div id="form-register" style="display:none">
+
+      <!-- Choix rôle -->
+      <div class="role-cards">
+        <div class="role-card active" id="card-etudiant" onclick="setRole('etudiant')">
+          <div class="icon">🎓</div>
+          <div class="role-title">Étudiant</div>
+          <div class="role-desc">Je cherche de l'aide</div>
+        </div>
+        <div class="role-card" id="card-tuteur" onclick="setRole('tuteur')">
+          <div class="icon">👨‍🏫</div>
+          <div class="role-title">Tuteur</div>
+          <div class="role-desc">Je donne des cours</div>
+        </div>
+      </div>
+
+      <!-- Champs communs -->
+      <div class="grid2">
+        <div>
+          <label>Prénom *</label>
+          <input type="text" id="r-prenom" placeholder="Jean" />
+        </div>
+        <div>
+          <label>Nom *</label>
+          <input type="text" id="r-nom" placeholder="Dupont" />
+        </div>
+      </div>
+      <label>Email *</label>
+      <input type="email" id="r-email" placeholder="votre@email.com" />
+      <div class="grid2">
+        <div>
+          <label>Mot de passe *</label>
+          <input type="password" id="r-mdp" placeholder="••••••••" />
+        </div>
+        <div>
+          <label>Confirmer *</label>
+          <input type="password" id="r-confirm" placeholder="••••••••" />
+        </div>
+      </div>
+
+      <!-- Section ÉTUDIANT -->
+      <div class="section-role visible" id="section-etudiant">
+        <div class="section-title">📚 Informations étudiant</div>
+        <label>Niveau d'étude *</label>
+        <select id="r-niveau">
+          <option>Bac+1</option><option>Bac+2</option><option>Bac+3</option>
+          <option>Bac+4</option><option>Bac+5</option>
+        </select>
+        <label>Filière *</label>
+        <input type="text" id="r-filiere" placeholder="Informatique, Médecine..." />
+        <label>Établissement</label>
+        <input type="text" id="r-etablissement" placeholder="Optionnel" />
+      </div>
+
+      <!-- Section TUTEUR -->
+      <div class="section-role tuteur-section" id="section-tuteur">
+        <div class="section-title">👨‍🏫 Informations tuteur</div>
+
+        <label>Spécialité(s) * <small style="color:var(--text3)">(séparées par des virgules)</small></label>
+        <input type="text" id="r-specialites" placeholder="Ex: Maths, Physique, Programmation Java..." />
+
+        <label>Biographie *</label>
+        <textarea id="r-biographie" rows="3" placeholder="Décrivez votre expérience, vos qualifications et votre approche pédagogique..."></textarea>
+
+        <!-- CV -->
+        <label>CV <small style="color:var(--text3)">(PDF — optionnel)</small></label>
+        <label class="upload-zone" id="cv-zone">
+          📎 Cliquer pour choisir un fichier PDF
+          <input type="file" id="r-cv" accept=".pdf" onchange="updateFileLabel('r-cv','cv-zone','📎','cv-preview-name')" />
+        </label>
+        <span id="cv-preview-name" style="display:none;font-size:0.78rem;color:var(--accent3);margin-bottom:10px;display:block"></span>
+
+        <!-- Photo de profil -->
+        <label>Photo de profil <small style="color:var(--text3)">(image — optionnel)</small></label>
+        <div class="photo-row">
+          <img id="photo-preview" class="photo-preview" alt="preview" />
+          <label class="upload-zone" id="photo-zone" style="flex:1;margin-bottom:0">
+            🖼️ Choisir une photo de profil
+            <input type="file" id="r-photo" accept="image/*" onchange="updatePhotoPreview()" />
+          </label>
+        </div>
+
+        <div class="warning-box">
+          ⏳ Votre profil sera examiné par un administrateur. Vous recevrez une confirmation par email une fois validé.
+        </div>
+      </div>
+
+      <div class="error-box" id="r-error"></div>
+      <div class="success-box" id="r-success"></div>
+      <button class="btn" id="r-btn" onclick="sInscrire()">Créer mon compte →</button>
+    </div>
+
+  </div>
+</div>
+
+<script src="js/api.js"></script>
+<script src="js/auth.js"></script>
+<script>
+let currentRole = 'etudiant';
+
+// ─── Tab switch ───────────────────────────────────────────────────────────────
+function switchTab(tab) {
+  document.getElementById('tab-login').classList.toggle('active', tab === 'login');
+  document.getElementById('tab-register').classList.toggle('active', tab === 'register');
+  document.getElementById('form-login').style.display = tab === 'login' ? 'block' : 'none';
+  document.getElementById('form-register').style.display = tab === 'register' ? 'block' : 'none';
+  document.getElementById('wrapper').className = tab === 'register' ? 'wrapper register' : 'wrapper';
+}
+
+// ─── Role selection ───────────────────────────────────────────────────────────
+function setRole(role) {
+  currentRole = role;
+  document.getElementById('card-etudiant').classList.toggle('active', role === 'etudiant');
+  document.getElementById('card-tuteur').classList.toggle('active', role === 'tuteur');
+  document.getElementById('section-etudiant').classList.toggle('visible', role === 'etudiant');
+  document.getElementById('section-tuteur').classList.toggle('visible', role === 'tuteur');
+}
+
+// ─── File label helpers ───────────────────────────────────────────────────────
+function updateFileLabel(inputId, zoneId, icon, previewId) {
+  const file = document.getElementById(inputId).files[0];
+  const zone = document.getElementById(zoneId);
+  if (file) {
+    zone.classList.add('has-file');
+    zone.childNodes[0].textContent = icon + ' ' + file.name;
+  }
+}
+
+function updatePhotoPreview() {
+  const file = document.getElementById('r-photo').files[0];
+  if (!file) return;
+  const preview = document.getElementById('photo-preview');
+  preview.src = URL.createObjectURL(file);
+  preview.style.display = 'block';
+  document.getElementById('photo-zone').classList.add('has-file');
+  document.getElementById('photo-zone').childNodes[0].textContent = '✅ ' + file.name;
+}
+
+// ─── Connexion ────────────────────────────────────────────────────────────────
+async function seConnecter() {
+  const email = document.getElementById('l-email').value.trim();
+  const mdp = document.getElementById('l-mdp').value;
+  const errEl = document.getElementById('l-error');
+
+  if (!email || !mdp) { showError(errEl, 'Remplissez tous les champs.'); return; }
+
+  try {
+    errEl.textContent = '⏳ Connexion en cours...'; errEl.style.display = 'block';
+    const data = await connexion(email, mdp);
+    localStorage.setItem('token', data.token);
+    localStorage.setItem('role', data.role);
+    localStorage.setItem('prenom', data.prenom);
+    window.location.href = data.role + '-dashboard.html';
+  } catch (err) {
+    showError(errEl, '❌ ' + err.message);
+  }
+}
+
+// ─── Inscription ──────────────────────────────────────────────────────────────
+async function sInscrire() {
+  const errEl = document.getElementById('r-error');
+  const sucEl = document.getElementById('r-success');
+  errEl.style.display = 'none'; sucEl.style.display = 'none';
+
+  const vals = {
+    prenom: v('r-prenom'), nom: v('r-nom'),
+    email: v('r-email'), mot_de_passe: v('r-mdp'),
+    confirm: v('r-confirm'), role: currentRole
+  };
+
+  if (!vals.prenom || !vals.nom || !vals.email || !vals.mot_de_passe) {
+    showError(errEl, '❌ Remplissez tous les champs obligatoires.'); return;
+  }
+  if (vals.mot_de_passe !== vals.confirm) {
+    showError(errEl, '❌ Les mots de passe ne correspondent pas.'); return;
+  }
+  if (vals.mot_de_passe.length < 6) {
+    showError(errEl, '❌ Mot de passe trop court (min 6 caractères).'); return;
+  }
+
+  const payload = { prenom: vals.prenom, nom: vals.nom, email: vals.email, mot_de_passe: vals.mot_de_passe, role: currentRole };
+
+  if (currentRole === 'etudiant') {
+    const filiere = v('r-filiere');
+    if (!filiere) { showError(errEl, '❌ La filière est obligatoire.'); return; }
+    payload.niveau_etude = v('r-niveau');
+    payload.filiere = filiere;
+    payload.etablissement = v('r-etablissement');
+  } else {
+    const spec = v('r-specialites');
+    const bio = v('r-biographie');
+    if (!spec) { showError(errEl, '❌ La spécialité est obligatoire.'); return; }
+    if (!bio) { showError(errEl, '❌ La biographie est obligatoire.'); return; }
+    payload.specialites = spec;
+    payload.biographie = bio;
+  }
+
+  const btn = document.getElementById('r-btn');
+  btn.disabled = true; btn.textContent = '⏳ Création en cours...';
+
+  try {
+    await inscription(payload);
+    sucEl.textContent = currentRole === 'tuteur'
+      ? '✅ Inscription envoyée ! Votre profil sera examiné par un admin.'
+      : '✅ Compte créé ! Vous pouvez vous connecter.';
+    sucEl.style.display = 'block';
+    setTimeout(() => switchTab('login'), 2500);
+  } catch (err) {
+    showError(errEl, '❌ ' + err.message);
+  } finally {
+    btn.disabled = false; btn.textContent = 'Créer mon compte →';
+  }
+}
+
+function v(id) { return (document.getElementById(id)?.value || '').trim(); }
+function showError(el, msg) { el.textContent = msg; el.style.display = 'block'; }
+
+// ─── Init ─────────────────────────────────────────────────────────────────────
+if (localStorage.getItem('token')) {
+  window.location.href = localStorage.getItem('role') + '-dashboard.html';
+}
+</script>
+</body>
+</html>

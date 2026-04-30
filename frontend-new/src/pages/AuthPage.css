@@ -1,0 +1,213 @@
+.auth-page {
+  min-height: 100vh;
+  background: linear-gradient(135deg, #0a0a1a 0%, #12122a 50%, #1a0a2e 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.auth-container {
+  width: 100%;
+  max-width: 480px;
+}
+
+.auth-logo {
+  text-align: center;
+  margin-bottom: 32px;
+}
+
+.auth-logo h1 {
+  font-size: 2rem;
+  font-weight: 700;
+  color: #6c63ff;
+  letter-spacing: -1px;
+  margin: 0;
+}
+
+.auth-logo p {
+  color: #6666aa;
+  font-size: 0.9rem;
+  margin-top: 8px;
+}
+
+.auth-tabs {
+  display: flex;
+  background: #0e0e22;
+  border-radius: 12px;
+  padding: 4px;
+  margin-bottom: 28px;
+}
+
+.auth-tabs button {
+  flex: 1;
+  padding: 12px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #6666aa;
+  font-weight: 600;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.auth-tabs button.active {
+  background: #6c63ff;
+  color: #fff;
+}
+
+.auth-form {
+  background: #16162e;
+  border-radius: 20px;
+  border: 1px solid #2d2d4e;
+  padding: 32px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+}
+
+.form-group {
+  margin-bottom: 16px;
+}
+
+.form-group label {
+  display: block;
+  font-size: 0.8rem;
+  color: #9999cc;
+  margin-bottom: 6px;
+  font-weight: 500;
+}
+
+.form-group input,
+.form-group select,
+.form-group textarea {
+  width: 100%;
+  padding: 12px 16px;
+  border-radius: 10px;
+  border: 1px solid #2d2d4e;
+  background: #12122a;
+  color: #e2e0ff;
+  font-size: 0.9rem;
+  outline: none;
+  transition: border-color 0.2s;
+  box-sizing: border-box;
+}
+
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus {
+  border-color: #6c63ff;
+}
+
+.form-group textarea {
+  resize: vertical;
+  min-height: 80px;
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.role-selector {
+  margin-bottom: 20px;
+}
+
+.role-selector label {
+  display: block;
+  font-size: 0.8rem;
+  color: #9999cc;
+  margin-bottom: 10px;
+}
+
+.role-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.role-options button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 20px;
+  border: 2px solid #2d2d4e;
+  border-radius: 12px;
+  background: transparent;
+  color: #6666aa;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.role-options button span:first-child {
+  font-size: 1.5rem;
+}
+
+.role-options button.active {
+  border-color: #6c63ff;
+  background: rgba(108, 99, 255, 0.1);
+  color: #a09fff;
+}
+
+.etudiant-fields,
+.tuteur-fields {
+  background: rgba(108, 99, 255, 0.05);
+  border: 1px solid #2d2d4e;
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 16px;
+}
+
+.etudiant-fields h4,
+.tuteur-fields h4 {
+  margin: 0 0 12px 0;
+  font-size: 0.85rem;
+  color: #7c73ff;
+}
+
+.tuteur-fields h4 {
+  color: #22c55e;
+}
+
+.notice {
+  background: rgba(251, 191, 36, 0.08);
+  border-radius: 8px;
+  padding: 12px;
+  font-size: 0.8rem;
+  color: #f59e0b;
+}
+
+.submit-btn {
+  width: 100%;
+  padding: 14px;
+  border-radius: 12px;
+  border: none;
+  background: linear-gradient(135deg, #6c63ff, #8b80ff);
+  color: #fff;
+  font-weight: 700;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: all 0.2s;
+  margin-top: 8px;
+}
+
+.submit-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(108, 99, 255, 0.3);
+}
+
+.submit-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+@media (max-width: 480px) {
+  .form-row {
+    grid-template-columns: 1fr;
+  }
+  
+  .auth-form {
+    padding: 20px;
+  }
+}

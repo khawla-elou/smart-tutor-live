@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Salle - Smart Tutor Live</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0a0a1a; --bg2: #12122a; --bg3: #16162e; --card: #1e1e3a;
+      --border: #2d2d4e; --accent: #6c63ff; --accent2: #ef4444;
+      --accent3: #22c55e; --text: #e2e0ff; --text2: #9999cc; --text3: #5555aa;
+    }
+    body { font-family: 'Syne', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; overflow: hidden; }
+    
+    /* Layout */
+    .salle-container { display: grid; grid-template-columns: 1fr 280px; grid-template-rows: 60px 1fr 200px; height: 100vh; }
+    
+    /* Header */
+    .header {
+      grid-column: 1 / -1; background: var(--bg2); border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; padding: 0 20px;
+    }
+    .header-left { display: flex; align-items: center; gap: 16px; }
+    .salle-title { font-size: 1.2rem; font-weight: 700; }
+    .salle-info { color: var(--text3); font-size: 0.85rem; }
+    .header-right { display: flex; gap: 12px; }
+    .btn-header {
+      padding: 8px 16px; border-radius: 8px; border: none; cursor: pointer;
+      font-weight: 600; font-family: 'Syne', sans-serif; display: flex; align-items: center; gap: 8px;
+    }
+    .btn-appel { background: var(--accent3); color: #fff; }
+    .btn-appel.active { background: var(--accent2); }
+    .btn-inviter { background: var(--accent); color: #fff; }
+    .btn-quitter { background: transparent; border: 1px solid var(--border); color: var(--text2); }
+    
+    /* Main content */
+    .main-content { display: grid; grid-template-columns: 1fr 300px; }
+    
+    /* Tableau blanc */
+    .tableau-zone { background: var(--bg3); position: relative; overflow: hidden; }
+    .tableau-toolbar {
+      position: absolute; top: 10px; left: 10px; display: flex; gap: 8px;
+      background: var(--bg2); padding: 8px; border-radius: 10px; z-index: 10;
+    }
+    .tool-btn {
+      width: 36px; height: 36px; border-radius: 8px; border: none; cursor: pointer;
+      background: var(--bg3); color: var(--text); font-size: 1rem;
+    }
+    .tool-btn.active { background: var(--accent); color: #fff; }
+    .tool-btn:hover { background: var(--border); }
+    #tableau-canvas { width: 100%; height: 100%; cursor: crosshair; }
+    .ecriture-bloquee #tableau-canvas { cursor: not-allowed; pointer-events: none; }
+    
+    /* Chat */
+    .chat-zone { background: var(--bg2); border-left: 1px solid var(--border); display: flex; flex-direction: column; }
+    .chat-header { padding: 16px; border-bottom: 1px solid var(--border); font-weight: 700; }
+    .chat-messages { flex: 1; overflow-y: auto; padding: 12px; }
+    .message { margin-bottom: 12px; padding: 10px 12px; background: var(--bg3); border-radius: 10px; }
+    .message .auteur { font-weight: 600; color: var(--accent); font-size: 0.85rem; }
+    .message .heure { color: var(--text3); font-size: 0.75rem; margin-left: 8px; }
+    .message .contenu { margin-top: 4px; font-size: 0.9rem; }
+    .chat-input { padding: 12px; border-top: 1px solid var(--border); display: flex; gap: 8px; }
+    .chat-input input {
+      flex: 1; padding: 10px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--bg3); color: var(--text); outline: none;
+    }
+    .chat-input button {
+      padding: 10px 16px; border-radius: 8px; border: none; cursor: pointer;
+      background: var(--accent); color: #fff; font-weight: 600;
+    }
+    
+    /* Participants */
+    .participants-zone { background: var(--bg2); border-top: 1px solid var(--border); padding: 12px; }
+    .participants-header { font-weight: 600; margin-bottom: 12px; font-size: 0.9rem; }
+    .participants-list { display: flex; flex-wrap: wrap; gap: 8px; }
+    .participant {
+      display: flex; align-items: center; gap: 8px; padding: 6px 12px;
+      background: var(--bg3); border-radius: 20px; font-size: 0.85rem;
+    }
+    .participant-avatar { width: 24px; height: 24px; border-radius: 50%; background: var(--accent); display: flex; align-items: center; justify-content: center; font-size: 0.7rem; font-weight: 700; }
+    .participant .role { color: var(--text3); font-size: 0.75rem; }
+    
+    /* Fichiers */
+    .fichiers-zone { background: var(--bg2); border-top: 1px solid var(--border); padding: 12px; }
+    .fichiers-header { font-weight: 600; margin-bottom: 12px; font-size: 0.9rem; }
+    .fichier-item { display: flex; align-items: center; gap: 8px; padding: 8px; background: var(--bg3); border-radius: 8px; margin-bottom: 8px; font-size: 0.85rem; }
+    .fichier-item a { flex: 1; color: var(--text); text-decoration: none; }
+    .fichier-item a:hover { color: var(--accent); }
+    .btn-add { padding: 4px 10px; font-size: 0.75rem; background: var(--accent); color: #fff; border: none; border-radius: 6px; cursor: pointer; }
+    
+    /* Demandes */
+    .demandes-zone { background: var(--bg2); border-top: 1px solid var(--border); padding: 12px; }
+    .demandes-header { font-weight: 600; margin-bottom: 12px; font-size: 0.9rem; }
+    .demande-item { display: flex; align-items: center; justify-content: space-between; padding: 10px; background: var(--bg3); border-radius: 8px; margin-bottom: 8px; }
+    .demande-info { display: flex; flex-direction: gap: 10px; align-items: center; }
+    .demande-avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--accent); display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 700; }
+    .demande-details { display: flex; flex-direction: column; }
+    .demande-nom { font-weight: 600; font-size: 0.85rem; }
+    .demande-type { font-size: 0.75rem; color: var(--text3); }
+    .demande-actions { display: flex; gap: 8px; }
+    .btn-accept { padding: 6px 12px; background: var(--accent3); color: #fff; border: none; border-radius: 6px; cursor: pointer; font-size: 0.8rem; }
+    .btn-reject { padding: 6px 12px; background: var(--accent2); color: #fff; border: none; border-radius: 6px; cursor: pointer; font-size: 0.8rem; }
+    
+    /* Modal */
+    .modal { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.7); align-items: center; justify-content: center; z-index: 1000; }
+    .modal.visible { display: flex; }
+    .modal-content { background: var(--bg3); border-radius: 20px; padding: 30px; width: 90%; max-width: 500px; border: 1px solid var(--border); }
+    .modal h2 { margin-bottom: 20px; }
+    .modal input, .modal select, .modal textarea {
+      width: 100%; padding: 12px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--bg2); color: var(--text); margin-bottom: 12px; font-family: 'Syne', sans-serif;
+    }
+    .modal-buttons { display: flex; gap: 12px; justify-content: flex-end; margin-top: 20px; }
+    
+    /* Appel audio */
+    .appel-overlay {
+      display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.9); z-index: 2000; flex-direction: column;
+      align-items: center; justify-content: center;
+    }
+    .appel-overlay.active { display: flex; }
+    .appel-status { font-size: 1.2rem; margin-bottom: 20px; }
+    .appel-participants { display: flex; gap: 20px; margin-bottom: 30px; flex-wrap: wrap; justify-content: center; }
+    .appel-participant {
+      width: 80px; height: 80px; border-radius: 50%; background: var(--accent);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.5rem; font-weight: 700; position: relative;
+    }
+    .appel-participant .mic-icon { position: absolute; bottom: 0; right: 0; font-size: 0.8rem; }
+    .appel-participant .mic-off { color: var(--accent2); }
+    .appel-controls { display: flex; gap: 16px; }
+    .appel-btn {
+      width: 60px; height: 60px; border-radius: 50%; border: none; cursor: pointer;
+      font-size: 1.5rem; display: flex; align-items: center; justify-content: center;
+    }
+    .appel-btn.mute { background: var(--bg3); color: var(--text); }
+    .appel-btn.end { background: var(--accent2); color: #fff; }
+    .appel-btn.active { background: var(--accent); color: #fff; }
+    
+    /* Toast */
+    .notif-toast {
+      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+      padding: 12px 24px; border-radius: 12px; font-size: 0.9rem;
+      z-index: 9999; transition: opacity 0.3s;
+    }
+  </style>
+</head>
+<body>
+
+<div class="salle-container">
+  <!-- Header -->
+  <header class="header">
+    <div class="header-left">
+      <div class="salle-title" id="salle-nom">Chargement...</div>
+      <div class="salle-info" id="salle-info"></div>
+    </div>
+    <div class="header-right">
+      <button class="btn-header btn-appel" id="btn-appel" onclick="toggleAppel()">📞 Appel</button>
+      <button class="btn-header btn-inviter" onclick="afficherModalInviter()">👥 Inviter</button>
+      <button class="btn-header btn-quitter" onclick="quitterSalle()">🚪 Quitter</button>
+    </div>
+  </header>
+
+  <!-- Main content -->
+  <div class="main-content">
+    <!-- Tableau blanc -->
+    <div class="tableau-zone" id="tableau-zone">
+      <div class="tableau-toolbar">
+        <button class="tool-btn active" onclick="setTool('pencil')" title="Dessiner">✏️</button>
+        <button class="tool-btn" onclick="setTool('line')" title="Ligne">📏</button>
+        <button class="tool-btn" onclick="setTool('rect')" title="Rectangle">⬜</button>
+        <button class="tool-btn" onclick="setTool('circle')" title="Cercle">⭕</button>
+        <button class="tool-btn" onclick="setTool('text')" title="Texte">T</button>
+        <input type="color" id="color-picker" value="#6c63ff" style="width:36px;height:36px;padding:2px;border-radius:8px;border:none;cursor:pointer">
+        <button class="tool-btn" onclick="effacer()" title="Effacer">🗑️</button>
+        <button class="tool-btn" id="btn-bloquer" onclick="bloquerTableau()" title="Bloquer">🔒</button>
+      </div>
+      <canvas id="tableau-canvas"></canvas>
+    </div>
+
+    <!-- Chat -->
+    <div class="chat-zone">
+      <div class="chat-header">💬 Chat</div>
+      <div class="chat-messages" id="chat-messages"></div>
+      <div class="chat-input">
+        <input type="text" id="message-input" placeholder="Écrire un message..." onkeydown="if(event.key==='Enter')envoyerMessage()">
+        <button onclick="envoyerMessage()">Envoyer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Participants -->
+  <div class="participants-zone">
+    <div class="participants-header">👥 Participants (<span id="nb-participants">0</span>)</div>
+    <div class="participants-list" id="participants-list"></div>
+  </div>
+
+  <!-- Fichiers -->
+  <div class="fichiers-zone">
+    <div class="fichiers-header">
+      📎 Fichiers
+      <button class="btn-add" onclick="afficherModalAjouterFichier()" style="margin-left:10px;padding:4px 10px;font-size:0.75rem;background:var(--accent);color:#fff;border:none;border-radius:6px;cursor:pointer">+ Ajouter</button>
+    </div>
+    <div id="fichiers-list"></div>
+  </div>
+  
+  <!-- Demandes -->
+  <div class="demandes-zone" id="demandes-zone" style="display:none">
+    <div class="demandes-header">📩 Demandes en attente (<span id="nb-demandes">0</span>)</div>
+    <div class="demandes-list" id="demandes-list"></div>
+  </div>
+</div>
+
+<!-- Modal Inviter -->
+<div class="modal" id="modal-inviter">
+  <div class="modal-content">
+    <h2>👥 Inviter</h2>
+    <div id="inviter-content">
+      <p>Sélectionnez le type d'invitation:</p>
+      <div style="display:flex;gap:12px;margin-top:20px">
+        <button class="btn btn-secondary" onclick="inviterTuteur()" style="flex:1">👨‍🏫 Inviter un tuteur</button>
+        <button class="btn btn-secondary" onclick="inviterEtudiant()" style="flex:1">🎓 Inviter un étudiant</button>
+      </div>
+    </div>
+    <div class="modal-buttons">
+      <button class="btn btn-secondary" onclick="fermerModal()">Annuler</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Inviter Tuteur -->
+<div class="modal" id="modal-inviter-tuteur">
+  <div class="modal-content">
+    <h2>👨‍🏫 Inviter un tuteur</h2>
+    <input type="text" id="search-tuteur" placeholder="Rechercher un tuteur..." onkeyup="rechercherTuteurs()">
+    <div id="tuteurs-list" style="max-height:300px;overflow-y:auto"></div>
+    <div class="modal-buttons">
+      <button class="btn btn-secondary" onclick="fermerModal()">Annuler</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Ajouter Fichier -->
+<div class="modal" id="modal-ajouter-fichier">
+  <div class="modal-content">
+    <h2>📎 Ajouter un fichier</h2>
+    <input type="text" id="nom-fichier" placeholder="Nom du fichier">
+    <input type="text" id="url-fichier" placeholder="URL du fichier (Google Drive, etc.)">
+    <input type="number" id="taille-fichier" placeholder="Taille en octets">
+    <div class="modal-buttons">
+      <button class="btn btn-secondary" onclick="fermerModal()">Annuler</button>
+      <button class="btn btn-primary" onclick="ajouterFichier()">Ajouter</button>
+    </div>
+  </div>
+</div>
+
+<!-- Appel Audio -->
+<div class="appel-overlay" id="appel-overlay">
+  <div class="appel-status">📞 Appel en cours...</div>
+  <div class="appel-participants" id="appel-participants"></div>
+  <div class="appel-controls">
+    <button class="appel-btn mute" id="btn-micro" onclick="toggleMicro()">🎤</button>
+    <button class="appel-btn end" onclick="terminerAppel()">📞</button>
+  </div>
+</div>
+
+<script src="js/api.js"></script>
+<script src="js/socket.io.min.js"></script>
+<script>
+// ============================================
+// INIT
+// ============================================
+const urlParams = new URLSearchParams(window.location.search);
+const salleId = parseInt(urlParams.get('id'));
+const token = localStorage.getItem('token');
+const role = localStorage.getItem('role');
+const prenom = localStorage.getItem('prenom');
+
+if (!token || !salleId) window.location.href = 'index.html';
+
+// Fonction utilitaire JWT
+function parseJwt(t) {
+  try { return JSON.parse(atob(t.split('.')[1])); } catch { return {}; }
+}
+
+let socket;
+let isAppelActive = false;
+let isMicroMuted = false;
+let currentTool = 'pencil';
+let isDrawing = false;
+let lastX = 0, lastY = 0;
+let ecritureBloquee = false;
+
+// Canvas setup
+const canvas = document.getElementById('tableau-canvas');
+const ctx = canvas.getContext('2d');
+
+function resizeCanvas() {
+  const zone = document.getElementById('tableau-zone');
+  canvas.width = zone.clientWidth;
+  canvas.height = zone.clientHeight;
+}
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+
+// ============================================
+// SOCKET.IO
+// ============================================
+function initSocket() {
+  socket = io('http://localhost:3001');
+  
+  socket.on('connect', () => {
+    socket.emit('rejoindre-salle', salleId);
+  });
+  
+  socket.on('nouveau-message', (data) => {
+    afficherMessage(data);
+  });
+  
+  socket.on('dessin', (data) => {
+    dessiner(data);
+  });
+  
+  socket.on('ecriture-bloquee', (bloque) => {
+    ecritureBloquee = bloque;
+    document.getElementById('tableau-zone').classList.toggle('ecriture-bloquee', bloque);
+    document.getElementById('btn-bloquer').textContent = bloque ? '🔓' : '🔒';
+    afficherNotif(bloque ? '🔒 Le tuteur a bloqué l\'écriture' : '🔓 Le tuteur a débloqué l\'écriture', 'succes');
+  });
+  
+  socket.on('appel-lance', (socketId) => {
+    if (!isAppelActive) {
+      isAppelActive = true;
+      document.getElementById('appel-overlay').classList.add('active');
+      document.getElementById('btn-appel').classList.add('active');
+      document.getElementById('btn-appel').textContent = '📞 Quitter l\'appel';
+    }
+  });
+  
+  socket.on('appel-termine', () => {
+    isAppelActive = false;
+    document.getElementById('appel-overlay').classList.remove('active');
+    document.getElementById('btn-appel').classList.remove('active');
+    document.getElementById('btn-appel').textContent = '📞 Appel';
+  });
+  
+  socket.on('participant-rejoint', (data) => {
+    mettreAJourParticipants(data.participants);
+  });
+  
+  socket.on('participant-quitte', (data) => {
+    mettreAJourParticipants(data.participants);
+  });
+}
+
+initSocket();
+
+// ============================================
+// CHARGER SALLE
+// ============================================
+let currentSalleData = null;
+let myRoleInSalle = null;
+
+async function chargerSalle() {
+  try {
+    const salle = await apiCall('/salles/' + salleId);
+    currentSalleData = salle;
+    window.currentSalle = salle;
+    document.getElementById('salle-nom').textContent = salle.nom;
+    document.getElementById('salle-info').textContent = `${salle.type} • ${salle.matiere || 'Matière non précisée'}`;
+    
+    // Charger les participants
+    const participations = await apiCall('/participations/salle/' + salleId);
+    mettreAJourParticipants(participations);
+    
+    // Stocker mon rôle dans la salle
+    const userId = parseJwt(token).id;
+    const myParticipation = participations.find(p => p.id === userId);
+    myRoleInSalle = myParticipation ? myParticipation.role : null;
+    window.userRoleInSalle = myRoleInSalle;
+    
+    // Charger les messages
+    const messages = await apiCall('/messages/' + salleId);
+    messages.forEach(afficherMessage);
+    
+    // Charger les fichiers
+    chargerFichiers();
+    
+    // Charger les demandes (si tuteur/co-admin)
+    chargerDemandes();
+  } catch (err) {
+    afficherNotif('❌ ' + err.message, 'erreur');
+  }
+}
+
+function mettreAJourParticipants(participants) {
+  const list = document.getElementById('participants-list');
+  document.getElementById('nb-participants').textContent = participants.length;
+  
+  list.innerHTML = participants.map(p => `
+    <div class="participant">
+      <div class="participant-avatar">${p.prenom[0].toUpperCase()}</div>
+      <span>${p.prenom}</span>
+      <span class="role">${p.role || 'Membre'}</span>
+    </div>
+  `).join('');
+}
+
+chargerSalle();
+
+// ============================================
+// CHAT
+// ============================================
+function afficherMessage(data) {
+  const container = document.getElementById('chat-messages');
+  const div = document.createElement('div');
+  div.className = 'message';
+  div.innerHTML = `
+    <span class="auteur">${data.prenom || 'Utilisateur'}</span>
+    <span class="heure">${new Date(data.horodatage || Date.now()).toLocaleTimeString('fr-FR', {hour:'2-digit',minute:'2-digit'})}</span>
+    <div class="contenu">${data.contenu}</div>
+  `;
+  container.appendChild(div);
+  container.scrollTop = container.scrollHeight;
+}
+
+async function envoyerMessage() {
+  const input = document.getElementById('message-input');
+  const contenu = input.value.trim();
+  if (!contenu) return;
+  
+  try {
+    const message = await apiCall('/messages', 'POST', { salle_id: salleId, contenu });
+    socket.emit('envoyer-message', { salleId, contenu, prenom });
+    input.value = '';
+  } catch (err) {
+    afficherNotif('❌ ' + err.message, 'erreur');
+  }
+}
+
+// ============================================
+// TABLEAU BLANC
+// ============================================
+function setTool(tool) {
+  currentTool = tool;
+  document.querySelectorAll('.tool-btn').forEach(btn => btn.classList.remove('active'));
+  event.target.classList.add('active');
+}
+
+canvas.addEventListener('mousedown', (e) => {
+  if (ecritureBloquee && role !== 'tuteur') return;
+  isDrawing = true;
+  const rect = canvas.getBoundingClientRect();
+  lastX = e.clientX - rect.left;
+  lastY = e.clientY - rect.top;
+});
+
+canvas.addEventListener('mousemove', (e) => {
+  if (!isDrawing || (ecritureBloquee && role !== 'tuteur')) return;
+  const rect = canvas.getBoundingClientRect();
+  const x = e.clientX - rect.left;
+  const y = e.clientY - rect.top;
+  
+  const color = document.getElementById('color-picker').value;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2;
+  ctx.lineCap = 'round';
+  
+  ctx.beginPath();
+  ctx.moveTo(lastX, lastY);
+  ctx.lineTo(x, y);
+  ctx.stroke();
+  
+  // Émettre via socket
+  socket.emit('dessin', { salleId, x1: lastX, y1: lastY, x2: x, y2: y, color });
+  
+  lastX = x;
+  lastY = y;
+});
+
+canvas.addEventListener('mouseup', () => { isDrawing = false; });
+canvas.addEventListener('mouseout', () => { isDrawing = false; });
+
+function dessiner(data) {
+  if (data.x1 === undefined) return;
+  ctx.strokeStyle = data.color || '#6c63ff';
+  ctx.lineWidth = 2;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(data.x1, data.y1);
+  ctx.lineTo(data.x2, data.y2);
+  ctx.stroke();
+}
+
+function effacer() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+}
+
+function bloquerTableau() {
+  if (role !== 'tuteur') {
+    afficherNotif('❌ Seul le tuteur peut bloquer le tableau', 'erreur');
+    return;
+  }
+  socket.emit('bloquer-ecriture', salleId);
+}
+
+// ============================================
+// APPEL AUDIO
+// ============================================
+function toggleAppel() {
+  if (isAppelActive) {
+    terminerAppel();
+  } else {
+    lancerAppel();
+  }
+}
+
+function lancerAppel() {
+  // Vérifier les droits selon le cahier des charges
+  // Salle sans tuteur → seul l'admin peut lancer
+  // Salle avec tuteur → seul le tuteur peut lancer
+  const salle = window.currentSalle;
+  const hasTuteur = salle && salle.statut === 'ACTIVE_AVEC_TUTEUR';
+  
+  if (role === 'etudiant') {
+    // Vérifier si c'est l'admin de la salle
+    const isAdmin = window.userRoleInSalle === 'ADMIN';
+    if (hasTuteur) {
+      afficherNotif('❌ Seul le tuteur peut lancer l\'appel', 'erreur');
+      return;
+    }
+    if (!isAdmin) {
+      afficherNotif('❌ Seul l\'admin peut lancer l\'appel', 'erreur');
+      return;
+    }
+  }
+  
+  isAppelActive = true;
+  document.getElementById('appel-overlay').classList.add('active');
+  document.getElementById('btn-appel').classList.add('active');
+  document.getElementById('btn-appel').textContent = '📞 Quitter l\'appel';
+  
+  socket.emit('lancer-appel', salleId);
+  
+  // Afficher les participants dans l'appel
+  const participants = document.getElementById('participants-list').children;
+  const appelParticipants = document.getElementById('appel-participants');
+  appelParticipants.innerHTML = '';
+  
+  for (let p of participants) {
+    const name = p.querySelector('span').textContent;
+    appelParticipants.innerHTML += `
+      <div class="appel-participant">
+        ${name[0].toUpperCase()}
+        <span class="mic-icon">🎤</span>
+      </div>
+    `;
+  }
+}
+
+function terminerAppel() {
+  isAppelActive = false;
+  document.getElementById('appel-overlay').classList.remove('active');
+  document.getElementById('btn-appel').classList.remove('active');
+  document.getElementById('btn-appel').textContent = '📞 Appel';
+  
+  socket.emit('terminer-appel', salleId);
+}
+
+function toggleMicro() {
+  isMicroMuted = !isMicroMuted;
+  const btn = document.getElementById('btn-micro');
+  btn.classList.toggle('active', isMicroMuted);
+  btn.textContent = isMicroMuted ? '🔇' : '🎤';
+}
+
+// ============================================
+// INVITATIONS
+// ============================================
+function afficherModalInviter() {
+  document.getElementById('modal-inviter').classList.add('visible');
+}
+
+function fermerModal() {
+  document.querySelectorAll('.modal').forEach(m => m.classList.remove('visible'));
+}
+
+async function inviterTuteur() {
+  fermerModal();
+  document.getElementById('modal-inviter-tuteur').classList.add('visible');
+  rechercherTuteurs();
+}
+
+async function inviterEtudiant() {
+  try {
+    await apiCall('/invitations', 'POST', {
+      salle_id: salleId,
+      type_invitation: 'VERS_ETUDIANT'
+    });
+    afficherNotif('✅ Invitation envoyée !', 'succes');
+    fermerModal();
+  } catch (err) {
+    afficherNotif('❌ ' + err.message, 'erreur');
+  }
+}
+
+async function rechercherTuteurs() {
+  const search = document.getElementById('search-tuteur').value;
+  try {
+    const tuteurs = await apiCall('/auth/tuteurs' + (search ? '?search=' + search : ''));
+    const list = document.getElementById('tuteurs-list');
+    list.innerHTML = tuteurs.map(t => `
+      <div class="salle-card" style="margin-bottom:8px;cursor:pointer" onclick="envoyerInvitationTuteur(${t.id})">
+        <div style="font-weight:600">${t.prenom} ${t.nom}</div>
+        <div style="color:var(--text3);font-size:0.85rem">${t.specialites || ''}</div>
+      </div>
+    `).join('');
+  } catch (err) {
+    document.getElementById('tuteurs-list').innerHTML = `<div style="color:var(--accent2)">${err.message}</div>`;
+  }
+}
+
+async function envoyerInvitationTuteur(tuteurId) {
+  try {
+    await apiCall('/invitations', 'POST', {
+      destinataire_id: tuteurId,
+      salle_id: salleId,
+      type_invitation: 'VERS_TUTEUR'
+    });
+    afficherNotif('✅ Invitation envoyée au tuteur !', 'succes');
+    fermerModal();
+  } catch (err) {
+    afficherNotif('❌ ' + err.message, 'erreur');
+  }
+}
+
+// ============================================
+// FICHIERS
+// ============================================
+async function chargerFichiers() {
+  try {
+    const fichiers = await apiCall('/fichiers/salle/' + salleId);
+    const list = document.getElementById('fichiers-list');
+    if (fichiers.length === 0) {
+      list.innerHTML = '<div style="color:var(--text3);font-size:0.85rem">Aucun fichier partagé</div>';
+      return;
+    }
+    list.innerHTML = fichiers.map(f => `
+      <div class="fichier-item">
+        <span>📄</span>
+        <a href="${f.url_telechargement}" target="_blank" style="color:var(--text);text-decoration:none;flex:1">${f.nom_fichier}</a>
+        <span style="color:var(--text3);font-size:0.75rem">${formatTaille(f.taille)}</span>
+      </div>
+    `).join('');
+  } catch (err) {
+    document.getElementById('fichiers-list').innerHTML = '';
+  }
+}
+
+function formatTaille(octets) {
+  if (octets < 1024) return octets + ' o';
+  if (octets < 1024 * 1024) return (octets / 1024).toFixed(1) + ' Ko';
+  return (octets / 1024 / 1024).toFixed(1) + ' Mo';
+}
+
+// ============================================
+// DEMANDES (invitations en attente)
+// ============================================
+async function chargerDemandes() {
+  try {
+    // Les demandes envoyées vers cette salle
+    const demandes = await apiCall('/invitations/salle/' + salleId + '/demandes');
+    const zone = document.getElementById('demandes-zone');
+    const list = document.getElementById('demandes-list');
+    
+    // Afficher seulement si l'utilisateur est co-admin (tuteur)
+    const participations = await apiCall('/participations/salle/' + salleId);
+    const moi = participations.find(p => String(p.id) === String(_moi.id));
+    
+    if (!moi || (moi.role !== 'CO_ADMIN' && moi.role !== 'ADMIN')) {
+      zone.style.display = 'none';
+      return;
+    }
+    
+    zone.style.display = 'block';
+    document.getElementById('nb-demandes').textContent = demandes.length;
+    
+    if (demandes.length === 0) {
+      list.innerHTML = '<div style="color:var(--text3);font-size:0.85rem">Aucune demande en attente</div>';
+      return;
+    }
+    
+    list.innerHTML = demandes.map(d => `
+      <div class="demande-item">
+        <div class="demande-info">
+          <div class="demande-avatar">${d.expediteur_prenom[0].toUpperCase()}</div>
+          <div class="demande-details">
+            <div class="demande-nom">${d.expediteur_prenom} ${d.expediteur_nom}</div>
+            <div class="demande-type">${d.type_invitation === 'VERS_TUTEUR' ? 'Demande tuteur' : 'Demande étudiant'}</div>
+          </div>
+        </div>
+        <div class="demande-actions">
+          <button class="btn-accept" onclick="repondreDemande(${d.id}, 'ACCEPTEE')">✅ Accepter</button>
+          <button class="btn-reject" onclick="repondreDemande(${d.id}, 'REFUSEE')">❌ Refuser</button>
+        </div>
+      </div>
+    `).join('');
+  } catch (err) {
+    console.log('Erreur chargement demandes:', err.message);
+  }
+}
+
+async function repondreDemande(invitationId, statut) {
+  try {
+    await apiCall('/invitations/' + invitationId + '/repondre', 'PUT', { statut });
+    afficherNotif(statut === 'ACCEPTEE' ? '✅ Demande acceptée !' : '❌ Demande refusée', statut === 'ACCEPTEE' ? 'succes' : 'erreur');
+    chargerDemandes();
+    mettreAJourParticipants(await apiCall('/participations/salle/' + salleId));
+  } catch (err) {
+    afficherNotif('❌ ' + err.message, 'erreur');
+  }
+}
+
+// ============================================
+// AJOUTER FICHIER
+// ============================================
+function afficherModalAjouterFichier() {
+  document.getElementById('modal-ajouter-fichier').classList.add('visible');
+}
+
+async function ajouterFichier() {
+  const nom = document.getElementById('nom-fichier').value;
+  const url = document.getElementById('url-fichier').value;
+  const taille = parseInt(document.getElementById('taille-fichier').value) || 0;
+  
+  if (!nom || !url) {
+    afficherNotif('❌ Veuillez remplir tous les champs', 'erreur');
+    return;
+  }
+  
+  try {
+    await apiCall('/fichiers', 'POST', {
+      salle_id: salleId,
+      nom_fichier: nom,
+      url_telechargement: url,
+      taille: taille
+    });
+    afficherNotif('✅ Fichier ajouté !', 'succes');
+    fermerModal();
+    chargerFichiers();
+  } catch (err) {
+    afficherNotif('❌ ' + err.message, 'erreur');
+  }
+}
+
+// ============================================
+// QUITTER SALLE
+// ============================================
+function quitterSalle() {
+  if (confirm('Êtes-vous sûr de vouloir quitter cette salle ?')) {
+    socket.emit('quitter-salle', salleId);
+    window.location.href = role + '-dashboard.html';
+  }
+}
+
+// ============================================
+// NOTIFICATIONS
+// ============================================
+function afficherNotif(texte, type) {
+  let notif = document.getElementById('notif-toast');
+  if (!notif) {
+    notif = document.createElement('div');
+    notif.id = 'notif-toast';
+    notif.style.cssText = `
+      position:fixed;bottom:24px;left:50%;transform:translateX(-50%);
+      padding:12px 24px;border-radius:12px;font-size:0.9rem;font-weight:500;
+      z-index:9999;transition:opacity 0.3s;white-space:nowrap;
+      box-shadow:0 4px 20px rgba(0,0,0,0.3);
+    `;
+    document.body.appendChild(notif);
+  }
+  notif.style.background = type === 'succes' ? '#22c55e' : '#ef4444';
+  notif.style.color = '#fff';
+  notif.textContent = texte;
+  notif.style.opacity = '1';
+  setTimeout(() => { notif.style.opacity = '0'; }, 3500);
+}
+</script>
+</body>
+</html>

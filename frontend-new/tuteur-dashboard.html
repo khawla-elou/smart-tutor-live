@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard Tuteur - Smart Tutor Live</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0a0a1a; --bg2: #12122a; --bg3: #16162e; --card: #1e1e3a;
+      --border: #2d2d4e; --accent: #6c63ff; --accent2: #ef4444;
+      --accent3: #22c55e; --text: #e2e0ff; --text2: #9999cc; --text3: #5555aa;
+    }
+    body { font-family: 'Syne', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+    .dashboard { display: grid; grid-template-columns: 240px 1fr; min-height: 100vh; }
+    .sidebar { background: var(--bg2); border-right: 1px solid var(--border); padding: 20px; display: flex; flex-direction: column; gap: 6px; }
+    .logo { font-size: 1.3rem; font-weight: 800; color: var(--accent); margin-bottom: 24px; }
+    .sidebar-menu { list-style: none; flex: 1; display: flex; flex-direction: column; gap: 4px; }
+    .sidebar-menu a { display: block; padding: 11px 14px; border-radius: 10px; color: var(--text2); text-decoration: none; font-size: 0.9rem; transition: all 0.2s; cursor: pointer; }
+    .sidebar-menu a:hover, .sidebar-menu a.active { background: rgba(108,99,255,0.18); color: #fff; }
+    .sidebar-menu a.active { border-left: 3px solid var(--accent); }
+    .sidebar-bottom { border-top: 1px solid var(--border); padding-top: 16px; margin-top: 8px; }
+    .user-row { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+    .avatar { width: 38px; height: 38px; border-radius: 50%; background: linear-gradient(135deg, var(--accent), #8b80ff); display: flex; align-items: center; justify-content: center; font-weight: 700; color: #fff; flex-shrink: 0; }
+    .btn-logout { width: 100%; padding: 9px; border-radius: 9px; border: 1px solid var(--border); background: transparent; color: var(--text2); font-family: 'Syne', sans-serif; cursor: pointer; font-size: 0.83rem; }
+    .btn-logout:hover { border-color: var(--accent2); color: var(--accent2); }
+    .main { display: flex; flex-direction: column; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; padding: 16px 24px; background: var(--bg2); border-bottom: 1px solid var(--border); }
+    .topbar-title { font-size: 1.2rem; font-weight: 700; }
+    .search-wrap input { padding: 8px 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg3); color: var(--text); font-family: 'Syne', sans-serif; font-size: 0.88rem; outline: none; width: 240px; }
+    .search-wrap input:focus { border-color: var(--accent); }
+    .content { flex: 1; overflow-y: auto; padding: 24px; }
+    .section { display: none; }
+    .section.active { display: block; }
+    .salles-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 18px; }
+    .salle-card { background: var(--card); border-radius: 14px; padding: 18px; border: 1px solid var(--border); transition: border-color 0.2s, transform 0.2s; }
+    .salle-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+    .card-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; }
+    .card-title { font-weight: 700; font-size: 1rem; }
+    .badge { padding: 3px 9px; border-radius: 20px; font-size: 0.72rem; font-weight: 600; }
+    .badge-public { background: rgba(34,197,94,0.12); color: var(--accent3); }
+    .badge-prive  { background: rgba(108,99,255,0.12); color: var(--accent); }
+    .card-meta { color: var(--text3); font-size: 0.83rem; margin: 5px 0; }
+    .card-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; }
+    .btn { padding: 8px 16px; border-radius: 9px; border: none; cursor: pointer; font-weight: 600; font-family: 'Syne', sans-serif; font-size: 0.83rem; transition: all 0.18s; }
+    .btn:hover { opacity: 0.88; }
+    .btn-primary   { background: var(--accent); color: #fff; }
+    .btn-success   { background: var(--accent3); color: #fff; }
+    .btn-secondary { background: var(--bg3); color: var(--text); border: 1px solid var(--border); }
+    .btn-danger    { background: var(--accent2); color: #fff; }
+    .statut-avec { font-size: 0.72rem; color: var(--accent3); margin: 4px 0; }
+    .statut-sans { font-size: 0.72rem; color: #f59e0b; margin: 4px 0; }
+    .empty { color: var(--text3); text-align: center; padding: 60px 20px; font-size: 0.9rem; }
+    .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); align-items: center; justify-content: center; z-index: 1000; }
+    .modal-overlay.open { display: flex; }
+    .modal { background: var(--bg3); border-radius: 18px; padding: 28px; width: 90%; max-width: 440px; border: 1px solid var(--border); }
+    .modal-title { font-size: 1.1rem; font-weight: 700; margin-bottom: 14px; }
+    .modal-desc { color: var(--text2); font-size: 0.88rem; margin-bottom: 10px; }
+    .modal-note { color: var(--text3); font-size: 0.81rem; margin-bottom: 14px; }
+    .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 18px; }
+    .modal-msg { font-size: 0.83rem; margin-top: 10px; min-height: 18px; }
+    .demande-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 12px; max-width: 580px; }
+    .demande-row { display: flex; justify-content: space-between; align-items: center; }
+    .demande-actions { display: flex; gap: 8px; margin-top: 12px; }
+    .profil-box { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 24px; max-width: 480px; }
+    .profil-row { display: flex; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--border); font-size: 0.88rem; }
+    .profil-row:last-child { border-bottom: none; }
+    .profil-key { color: var(--text3); width: 120px; flex-shrink: 0; }
+  </style>
+</head>
+<body>
+
+<div class="dashboard">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="logo">🎓 Smart Tutor Live</div>
+    <ul class="sidebar-menu">
+      <li><a id="nav-explorer"  class="active" onclick="nav('explorer',  this)">🔍 Explorer</a></li>
+      <li><a id="nav-mes-salles"               onclick="nav('mes-salles', this)">🏠 Mes salles</a></li>
+      <li><a id="nav-demandes"                 onclick="nav('demandes',  this)">📩 Demandes</a></li>
+      <li><a id="nav-emploi"                   onclick="nav('emploi',    this)">📅 Emploi du temps</a></li>
+      <li><a id="nav-profil"                   onclick="nav('profil',    this)">👤 Mon profil</a></li>
+    </ul>
+    <div class="sidebar-bottom">
+      <div class="user-row">
+        <div class="avatar" id="av">T</div>
+        <div>
+          <div style="font-weight:600;font-size:0.88rem" id="sb-prenom">–</div>
+          <div style="font-size:0.74rem;color:var(--text3)">Tuteur</div>
+        </div>
+      </div>
+      <button class="btn-logout" onclick="seDeconnecter()">🚪 Déconnexion</button>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <div class="main">
+    <div class="topbar">
+      <span class="topbar-title" id="topbar-title">Explorer les salles</span>
+      <div class="search-wrap" id="search-wrap">
+        <input type="text" id="search-input" placeholder="🔍 Rechercher une salle..." oninput="rechercherSalles()" />
+      </div>
+    </div>
+    <div class="content">
+
+      <!-- EXPLORER -->
+      <div class="section active" id="section-explorer">
+        <div class="salles-grid" id="salles-grid">
+          <div class="empty" style="grid-column:1/-1">Chargement des salles...</div>
+        </div>
+      </div>
+
+      <!-- MES SALLES -->
+      <div class="section" id="section-mes-salles">
+        <div class="salles-grid" id="mes-salles-grid">
+          <div class="empty" style="grid-column:1/-1">Chargement...</div>
+        </div>
+      </div>
+
+      <!-- DEMANDES -->
+      <div class="section" id="section-demandes">
+        <p style="font-size:0.9rem;font-weight:700;color:var(--text2);margin-bottom:14px">📥 Invitations reçues</p>
+        <div id="recues-zone"><div class="empty" style="text-align:left;padding:10px">Chargement...</div></div>
+        <p style="font-size:0.9rem;font-weight:700;color:var(--text2);margin:24px 0 14px">📤 Demandes envoyées</p>
+        <div id="envoyees-zone"><div class="empty" style="text-align:left;padding:10px">Chargement...</div></div>
+      </div>
+
+      <!-- EMPLOI DU TEMPS -->
+      <div class="section" id="section-emploi">
+        <div class="empty">📅 Emploi du temps bientôt disponible</div>
+      </div>
+
+      <!-- PROFIL -->
+      <div class="section" id="section-profil">
+        <div class="profil-box" id="profil-zone">
+          <div class="empty">Chargement...</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- MODAL demande rejoindre -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <div class="modal-title">📩 Demander à rejoindre</div>
+    <div class="modal-desc" id="modal-nom"></div>
+    <div class="modal-note">L'admin recevra ta demande. Si acceptée, tu deviens co-admin (tuteur) de la salle.</div>
+    <div class="modal-msg" id="modal-msg"></div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="fermerModal()">Annuler</button>
+      <button class="btn btn-primary" id="modal-btn" onclick="confirmerDemande()">Envoyer la demande</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/api.js"></script>
+<script>
+// ══════════════════════════════════════════════
+// INIT — CRITIQUE : ne pas rediriger si token valide
+// ══════════════════════════════════════════════
+const _token  = localStorage.getItem('token');
+const _prenom = localStorage.getItem('prenom');
+const _role   = localStorage.getItem('role');
+
+// Vérification stricte : token présent ET rôle = tuteur
+if (!_token || _role !== 'tuteur') {
+  window.location.replace('index.html');
+}
+
+function _parseJwt(t) {
+  try { return JSON.parse(atob(t.split('.')[1])); } catch { return {}; }
+}
+const _moi = _parseJwt(_token);
+
+// Afficher infos sidebar
+document.getElementById('sb-prenom').textContent = _prenom || 'Tuteur';
+document.getElementById('av').textContent = (_prenom || 'T')[0].toUpperCase();
+
+// Démarrer le chargement des salles
+chargerSalles();
+
+// ══════════════════════════════════════════════
+// NAVIGATION
+// ══════════════════════════════════════════════
+const _titres = {
+  explorer: 'Explorer les salles', 'mes-salles': 'Mes salles',
+  demandes: 'Mes demandes', emploi: 'Emploi du temps', profil: 'Mon profil'
+};
+
+function nav(nom, el) {
+  // Masquer toutes les sections
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.getElementById('section-' + nom).classList.add('active');
+  // Titre
+  document.getElementById('topbar-title').textContent = _titres[nom] || nom;
+  // Sidebar active
+  document.querySelectorAll('.sidebar-menu a').forEach(a => a.classList.remove('active'));
+  if (el) el.classList.add('active');
+  // Barre de recherche visible seulement sur Explorer
+  document.getElementById('search-wrap').style.display = nom === 'explorer' ? 'block' : 'none';
+  // Charger le contenu
+  if (nom === 'mes-salles') chargerMesSalles();
+  if (nom === 'demandes')   chargerDemandes();
+  if (nom === 'profil')     afficherProfil();
+}
+
+// ══════════════════════════════════════════════
+// EXPLORER
+// ══════════════════════════════════════════════
+let _salles = [];
+
+async function chargerSalles() {
+  try {
+    _salles = await apiCall('/salles');
+    afficherSalles(_salles);
+  } catch (err) {
+    // NE PAS rediriger ici — juste afficher l'erreur
+    document.getElementById('salles-grid').innerHTML =
+      `<div class="empty" style="color:var(--accent2);grid-column:1/-1">Erreur : ${err.message}</div>`;
+  }
+}
+
+function afficherSalles(salles) {
+  const grid = document.getElementById('salles-grid');
+  if (!salles.length) {
+    grid.innerHTML = `<div class="empty" style="grid-column:1/-1">Aucune salle disponible.</div>`;
+    return;
+  }
+  grid.innerHTML = salles.map(s => {
+    const avecTuteur = s.statut === 'ACTIVE_AVEC_TUTEUR';
+    return `
+      <div class="salle-card">
+        <div class="card-header">
+          <div class="card-title">${s.nom}</div>
+          <span class="badge badge-${s.type === 'PUBLIQUE' ? 'public' : 'prive'}">${s.type}</span>
+        </div>
+        <div class="${avecTuteur ? 'statut-avec' : 'statut-sans'}">
+          ${avecTuteur ? '● Tuteur présent' : '● Sans tuteur'}
+        </div>
+        <div class="card-meta">📚 ${s.matiere || 'Matière non précisée'}</div>
+        <div class="card-meta" style="font-size:0.78rem">${s.description || ''}</div>
+        <div class="card-footer">
+          <span style="font-size:0.78rem;color:var(--text3)">👥 ${s.capacite_max} max</span>
+          <button class="btn ${avecTuteur ? 'btn-secondary' : 'btn-primary'}"
+            onclick="ouvrirModal(${s.id}, '${(s.nom).replace(/'/g,"\\'")}', ${s.createur_id})">
+            ${avecTuteur ? '🔄 Demander remplacement' : '📩 Rejoindre'}
+          </button>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function rechercherSalles() {
+  const q = document.getElementById('search-input').value.toLowerCase();
+  afficherSalles(_salles.filter(s =>
+    s.nom.toLowerCase().includes(q) || (s.matiere || '').toLowerCase().includes(q)
+  ));
+}
+
+// ══════════════════════════════════════════════
+// MES SALLES
+// ══════════════════════════════════════════════
+async function chargerMesSalles() {
+  const grid = document.getElementById('mes-salles-grid');
+  grid.innerHTML = `<div class="empty" style="grid-column:1/-1">Chargement...</div>`;
+  try {
+    const participations = await apiCall('/participations/mes-salles');
+    // Filtrer pour ne garder que les salles où le tuteur est CO_ADMIN
+    const miennes = participations.filter(p => p.role === 'CO_ADMIN');
+
+    if (!miennes.length) {
+      grid.innerHTML = `<div class="empty" style="grid-column:1/-1">Tu n'es co-admin d'aucune salle pour l'instant.</div>`;
+      return;
+    }
+    grid.innerHTML = miennes.map(s => `
+      <div class="salle-card">
+        <div class="card-header">
+          <div class="card-title">${s.nom}</div>
+          <span class="badge" style="background:rgba(108,99,255,0.12);color:var(--accent)">CO-ADMIN</span>
+        </div>
+        <div class="card-meta">📚 ${s.matiere || 'Matière non précisée'}</div>
+        <div class="card-footer">
+          <span style="font-size:0.78rem;color:var(--text3)">👥 ${s.capacite_max} max</span>
+          <button class="btn btn-success" onclick="window.location.href='salle.html?id=${s.id}'">▶ Entrer</button>
+        </div>
+      </div>`).join('');
+  } catch (err) {
+    grid.innerHTML = `<div class="empty" style="color:var(--accent2);grid-column:1/-1">Erreur : ${err.message}</div>`;
+  }
+}
+
+// ══════════════════════════════════════════════
+// MODAL — DEMANDER À REJOINDRE
+// ══════════════════════════════════════════════
+let _salleChoisie = null;
+
+function ouvrirModal(id, nom, createurId) {
+  _salleChoisie = { id, nom, createur_id: createurId };
+  document.getElementById('modal-nom').textContent = '📚 ' + nom;
+  document.getElementById('modal-msg').textContent = '';
+  document.getElementById('modal-msg').style.color = 'var(--text2)';
+  document.getElementById('modal-btn').disabled = false;
+  document.getElementById('modal').classList.add('open');
+}
+
+function fermerModal() {
+  document.getElementById('modal').classList.remove('open');
+  _salleChoisie = null;
+}
+
+async function confirmerDemande() {
+  if (!_salleChoisie) return;
+  const msgEl = document.getElementById('modal-msg');
+  const btn   = document.getElementById('modal-btn');
+  msgEl.style.color = 'var(--text2)';
+  msgEl.textContent = '⏳ Envoi en cours...';
+  btn.disabled = true;
+
+  try {
+    await apiCall('/invitations', 'POST', {
+      destinataire_id: _salleChoisie.createur_id,   // ← admin de la salle
+      salle_id       : _salleChoisie.id,
+      type_invitation: 'VERS_TUTEUR'
+    });
+    msgEl.style.color = 'var(--accent3)';
+    msgEl.textContent = '✅ Demande envoyée !';
+    setTimeout(fermerModal, 1600);
+  } catch (err) {
+    msgEl.style.color = 'var(--accent2)';
+    msgEl.textContent = '❌ ' + err.message;
+    btn.disabled = false;
+  }
+}
+
+// ══════════════════════════════════════════════
+// DEMANDES
+// ══════════════════════════════════════════════
+async function chargerDemandes() {
+  // Reçues
+  const recuesEl = document.getElementById('recues-zone');
+  try {
+    const recues = await apiCall('/invitations/recues');
+    if (!recues.length) {
+      recuesEl.innerHTML = `<div style="color:var(--text3);font-size:0.88rem;padding:8px">Aucune invitation reçue.</div>`;
+    } else {
+      recuesEl.innerHTML = recues.map(inv => `
+        <div class="demande-card">
+          <div class="demande-row">
+            <div>
+              <div style="font-weight:700">📩 ${inv.salle_nom}</div>
+              <div style="font-size:0.82rem;color:var(--text3);margin-top:3px">De : ${inv.expediteur_prenom} ${inv.expediteur_nom}</div>
+            </div>
+          </div>
+          <div class="demande-actions">
+            <button class="btn btn-success" onclick="repondreInv(${inv.id},'ACCEPTEE')">✅ Accepter</button>
+            <button class="btn btn-danger"  onclick="repondreInv(${inv.id},'REFUSEE')">❌ Refuser</button>
+          </div>
+        </div>`).join('');
+    }
+  } catch (err) {
+    recuesEl.innerHTML = `<div style="color:var(--accent2);font-size:0.85rem">${err.message}</div>`;
+  }
+
+  // Envoyées
+  const envEl = document.getElementById('envoyees-zone');
+  try {
+    const envoyees = await apiCall('/invitations/envoyees');
+    if (!envoyees.length) {
+      envEl.innerHTML = `<div style="color:var(--text3);font-size:0.88rem;padding:8px">Aucune demande envoyée.</div>`;
+    } else {
+      const sc = { EN_ATTENTE:'#f59e0b', ACCEPTEE:'var(--accent3)', REFUSEE:'var(--accent2)' };
+      const sl = { EN_ATTENTE:'⏳ En attente', ACCEPTEE:'✅ Acceptée', REFUSEE:'❌ Refusée' };
+      envEl.innerHTML = envoyees.map(inv => `
+        <div class="demande-card">
+          <div class="demande-row">
+            <div style="font-weight:700">${inv.salle_nom || 'Salle #'+inv.salle_id}</div>
+            <span style="font-size:0.8rem;color:${sc[inv.statut]||'var(--text2)'}">${sl[inv.statut]||inv.statut}</span>
+          </div>
+          <div style="font-size:0.79rem;color:var(--text3);margin-top:4px">
+            ${new Date(inv.date_envoi).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})}
+          </div>
+        </div>`).join('');
+    }
+  } catch (err) {
+    envEl.innerHTML = `<div style="color:var(--accent2);font-size:0.85rem">${err.message}</div>`;
+  }
+}
+
+async function repondreInv(id, statut) {
+  try {
+    const result = await apiCall('/invitations/' + id + '/repondre', 'PUT', { statut });
+    if (statut === 'ACCEPTEE' && result.salle_id) {
+      toast('✅ Invitation acceptée ! Redirection...', 'ok');
+      setTimeout(() => {
+        window.location.href = 'salle.html?id=' + result.salle_id;
+      }, 1500);
+    } else {
+      toast(statut === 'ACCEPTEE' ? '✅ Invitation acceptée !' : 'Invitation refusée',
+            statut === 'ACCEPTEE' ? 'ok' : 'err');
+      chargerDemandes();
+    }
+  } catch (err) { toast('❌ ' + err.message, 'err'); }
+}
+
+// ══════════════════════════════════════════════
+// PROFIL
+// ══════════════════════════════════════════════
+function afficherProfil() {
+  document.getElementById('profil-zone').innerHTML = `
+    <h3 style="margin-bottom:18px;font-size:1.05rem">Mon profil</h3>
+    <div class="profil-row">
+      <span class="profil-key">Prénom</span>
+      <span>${_prenom || '–'}</span>
+    </div>
+    <div class="profil-row">
+      <span class="profil-key">Rôle</span>
+      <span>👨‍🏫 Tuteur</span>
+    </div>
+    <div class="profil-row">
+      <span class="profil-key">Statut</span>
+      <span style="color:var(--accent3)">✅ Actif</span>
+    </div>
+    <div style="margin-top:20px">
+      <button class="btn btn-secondary" onclick="seDeconnecter()">🚪 Se déconnecter</button>
+    </div>`;
+}
+
+// ══════════════════════════════════════════════
+// TOAST
+// ══════════════════════════════════════════════
+function toast(txt, type) {
+  let el = document.getElementById('_toast');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = '_toast';
+    el.style.cssText = 'position:fixed;bottom:24px;left:50%;transform:translateX(-50%);padding:11px 22px;border-radius:12px;font-size:0.88rem;font-weight:600;z-index:9999;transition:opacity 0.4s;white-space:nowrap;box-shadow:0 4px 20px rgba(0,0,0,0.4)';
+    document.body.appendChild(el);
+  }
+  el.style.background = type === 'ok' ? '#22c55e' : type === 'info' ? '#6c63ff' : '#ef4444';
+  el.style.color = '#fff'; el.textContent = txt; el.style.opacity = '1';
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.style.opacity = '0', 3500);
+}
+
+// ══════════════════════════════════════════════
+// DÉCONNEXION
+// ══════════════════════════════════════════════
+function seDeconnecter() {
+  localStorage.clear();
+  window.location.href = 'index.html';
+}
+</script>
+</body>
+</html>
